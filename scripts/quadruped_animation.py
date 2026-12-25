@@ -58,7 +58,7 @@ CONFIG = {
         "pelvis_x": -0.40, "neck_x": 0.60, "head_x": 0.94,
         "stride": 0.58, "knee": 0.68, "run_stride": 0.98, "run_knee": 1.12,
         "head_bob": 0.05, "tail_sway": 0.15, "heavy": False
-    },,
+    },
     "brown_bear": {
         "label": "Bear", "leg_prefix": "Bear", "front_x": 0.48, "rear_x": -0.65, "side_y": 0.285,
         "hip_z": 1.06, "front_knee": (0.53, 0.58), "front_ankle": (0.56, 0.20),
