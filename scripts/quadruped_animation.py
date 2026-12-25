@@ -58,7 +58,31 @@ CONFIG = {
         "pelvis_x": -0.40, "neck_x": 0.60, "head_x": 0.94,
         "stride": 0.58, "knee": 0.68, "run_stride": 0.98, "run_knee": 1.12,
         "head_bob": 0.05, "tail_sway": 0.15, "heavy": False
+    },,
+    "brown_bear": {
+        "label": "Bear", "leg_prefix": "Bear", "front_x": 0.48, "rear_x": -0.65, "side_y": 0.285,
+        "hip_z": 1.06, "front_knee": (0.53, 0.58), "front_ankle": (0.56, 0.20),
+        "rear_knee": (-0.73, 0.53), "rear_ankle": (-0.64, 0.20),
+        "pelvis": (-0.63, 0.0, 1.15), "spine": (-0.08, 0.0, 1.18),
+        "neck": (0.62, 0.0, 1.38), "head": (1.02, 0.0, 1.52),
+        "muzzle": (1.53, 0.0, 1.44), "tail": (-0.90, 0.0, 1.23),
+        "tail_tip": (-1.06, 0.0, 1.13), "core_prefix": "Bear_Continuous_Anatomy",
+        "pelvis_x": -0.42, "neck_x": 0.58, "head_x": 0.98,
+        "stride": 0.32, "knee": 0.42, "run_stride": 0.62, "run_knee": 0.74,
+        "head_bob": 0.03, "tail_sway": 0.07, "heavy": True
     },
+    "hare": {
+        "label": "Hare", "leg_prefix": "Hare", "front_x": 0.29, "rear_x": -0.43, "side_y": 0.155,
+        "hip_z": 0.77, "front_knee": (0.31, 0.36), "front_ankle": (0.33, 0.15),
+        "rear_knee": (-0.56, 0.48), "rear_ankle": (-0.43, 0.15),
+        "pelvis": (-0.43, 0.0, 0.76), "spine": (-0.06, 0.0, 0.80),
+        "neck": (0.46, 0.0, 0.98), "head": (0.78, 0.0, 1.07),
+        "muzzle": (1.06, 0.0, 1.02), "tail": (-0.67, 0.0, 0.79),
+        "tail_tip": (-0.77, 0.0, 0.76), "core_prefix": "Hare_Continuous_Anatomy",
+        "pelvis_x": -0.32, "neck_x": 0.42, "head_x": 0.76,
+        "stride": 0.48, "knee": 0.58, "run_stride": 1.05, "run_knee": 1.18,
+        "head_bob": 0.075, "tail_sway": 0.10, "heavy": False, "gait_mode": "bound"
+    }
 }
 
 
@@ -211,7 +235,7 @@ def _classify(name, species, label):
             return "leg_upper", leg
         if low.startswith(("darksock", "cannon", "lower")):
             return "leg_lower", leg
-        if low.startswith(("paw", "toe", "hoof")):
+        if low.startswith(("paw", "toe", "hoof", "claw")):
             return "leg_foot", leg
         if low.startswith(("joint", "knee", "wrist")):
             return "leg_lower", leg
@@ -224,7 +248,7 @@ def _classify(name, species, label):
         return "tail", None
     if "Ear" in name:
         return ("ear_L" if "_-1" in name else "ear_R"), None
-    if any(token in name for token in ("Antler", "Tusk", "Snout", "Nasal", "Nostril", "Muzzle", "Nose", "Eye", "Jaw", "Skull", "Cheek")):
+    if any(token in name for token in ("Antler", "Tusk", "Snout", "Nasal", "Nostril", "Muzzle", "Nose", "Eye", "Jaw", "Skull", "Cheek", "Brow", "Whisker")):
         return "head", None
     if any(token in name for token in ("Neck", "Throat", "Ruff")):
         return "neck", None
@@ -295,8 +319,9 @@ def _animate(rig, cfg, species):
     walk_frames = [1, 9, 17, 25, 33]
     idle_frames = [1, 13, 25, 37, 49]
     leg_offsets = (
-        ("Front_Left", 0.0), ("Rear_Right", 0.0),
-        ("Front_Right", math.pi), ("Rear_Left", math.pi)
+        (("Front_Left", 0.0), ("Front_Right", 0.0), ("Rear_Left", math.pi), ("Rear_Right", math.pi))
+        if cfg.get("gait_mode") == "bound" else
+        (("Front_Left", 0.0), ("Rear_Right", 0.0), ("Front_Right", math.pi), ("Rear_Left", math.pi))
     )
 
     def idle(frame):
