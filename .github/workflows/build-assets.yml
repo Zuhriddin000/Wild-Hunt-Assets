@@ -80,23 +80,63 @@ jobs:
               assert declared_length == len(raw), f"{filename}: declared length mismatch"
 
               doc = None
+              binary = None
               offset = 12
               while offset < len(raw):
                   chunk_length, chunk_type = struct.unpack_from("<I4s", raw, offset)
-                  start = offset + 8
-                  chunk = raw[start:start + chunk_length]
+                  start_chunk = offset + 8
+                  chunk = raw[start_chunk:start_chunk + chunk_length]
                   assert len(chunk) == chunk_length, f"{filename}: truncated chunk"
                   if chunk_type == b"JSON":
                       doc = json.loads(chunk.rstrip(b" \x00\t\r\n").decode("utf-8"))
-                  offset = start + chunk_length
+                  elif chunk_type == b"BIN\x00":
+                      binary = chunk
+                  offset = start_chunk + chunk_length
 
-              assert doc is not None, f"{filename}: missing JSON chunk"
+              assert doc is not None and binary is not None, f"{filename}: missing GLB JSON or binary chunk"
               assert doc.get("skins"), f"{filename}: armature/skin not exported"
               assert any("skin" in node for node in doc.get("nodes", [])), f"{filename}: no skinned mesh nodes"
-              clip_names = {clip.get("name") for clip in doc.get("animations", [])}
-              missing = [clip for clip in expected_clips if clip not in clip_names]
+              clips = {clip.get("name"): clip for clip in doc.get("animations", [])}
+              missing = [clip for clip in expected_clips if clip not in clips]
               assert not missing, f"{filename}: missing animation clips {missing}"
-              print(f"PASS {filename}: {len(doc['skins'])} skin(s), clips={sorted(clip_names)}")
+
+              def accessor_values(accessor_index):
+                  accessor = doc["accessors"][accessor_index]
+                  view = doc["bufferViews"][accessor["bufferView"]]
+                  formats = {5120: "b", 5121: "B", 5122: "h", 5123: "H", 5125: "I", 5126: "f"}
+                  sizes = {5120: 1, 5121: 1, 5122: 2, 5123: 2, 5125: 4, 5126: 4}
+                  components = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT2": 4, "MAT3": 9, "MAT4": 16}
+                  fmt = formats[accessor["componentType"]]
+                  count = components[accessor["type"]]
+                  element_size = sizes[accessor["componentType"]] * count
+                  stride = view.get("byteStride", element_size)
+                  base = view.get("byteOffset", 0) + accessor.get("byteOffset", 0)
+                  return [
+                      struct.unpack_from("<" + fmt * count, binary, base + i * stride)
+                      for i in range(accessor["count"])
+                  ]
+
+              for clip_name in expected_clips:
+                  clip = clips[clip_name]
+                  moving_rotation_channels = 0
+                  for channel in clip.get("channels", []):
+                      if channel["target"]["path"] != "rotation":
+                          continue
+                      sampler = clip["samplers"][channel["sampler"]]
+                      values = accessor_values(sampler["output"])
+                      if len(values) > 1 and any(
+                          max(row[k] for row in values) - min(row[k] for row in values) > 1e-4
+                          for k in range(4)
+                      ):
+                          moving_rotation_channels += 1
+                  minimum = 8 if ("Walk" in clip_name or "Run" in clip_name) else 2
+                  assert moving_rotation_channels >= minimum, (
+                      f"{filename}: {clip_name} has only {moving_rotation_channels} animated rotation channels"
+                  )
+                  print(f"ANIMATION OK {clip_name}: {moving_rotation_channels} moving rotation channels")
+
+              print(f"PASS {filename}: {len(doc['skins'])} skin(s), clips={sorted(clips)}")
+
 
           manifests = sorted(build.glob("*manifest.json"))
           assert len(manifests) >= 5, f"Expected five manifests, found {len(manifests)}"

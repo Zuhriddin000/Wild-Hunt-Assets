@@ -123,8 +123,14 @@ def finalize_export(asset_id,display_name,output,manifest_path,notes):
                                export_apply=True,export_yup=True,export_animations=True,
                                export_nla_strips=True,export_force_sampling=True)
     size=output.stat().st_size
+    skeletons=[]
+    for rig in rigs:
+        tracks=list(rig.animation_data.nla_tracks) if rig.animation_data else []
+        skeletons.append({"name":rig.name,"bones":len(rig.data.bones),
+                          "animation_clips":[track.name for track in tracks]})
     manifest={"asset":asset_id,"display_name":display_name,"format":"glb","file":output.name,
               "size_bytes":size,"mesh_objects":len(meshes),"rig_objects":len(rigs),
+              "skeletons":skeletons,
               "blender_version":bpy.app.version_string,"generator":"WILD HUNT 3D FACTORY",
               "stage":"stage-4-rigged-animation" if rigs else "stage-2-procedural-animal","notes":notes}
     manifest_path.write_text(json.dumps(manifest,indent=2),encoding="utf-8")
