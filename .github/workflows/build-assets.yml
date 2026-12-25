@@ -113,7 +113,9 @@ jobs:
 
               assert doc is not None and binary is not None, f"{filename}: missing GLB JSON or binary chunk"
               assert doc.get("skins"), f"{filename}: armature/skin not exported"
-              assert any("skin" in node for node in doc.get("nodes", [])), f"{filename}: no skinned mesh nodes"
+              skinned_nodes = [node for node in doc.get("nodes", []) if "skin" in node]
+              assert skinned_nodes, f"{filename}: no skinned mesh nodes"
+              assert len(skinned_nodes) <= 2, f"{filename}: too many separate skinned mesh nodes ({len(skinned_nodes)})"
               clips = {clip.get("name"): clip for clip in doc.get("animations", [])}
               missing = [clip for clip in expected_clips if clip not in clips]
               assert not missing, f"{filename}: missing animation clips {missing}"

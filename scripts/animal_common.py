@@ -115,6 +115,27 @@ def finalize_export(asset_id,display_name,output,manifest_path,notes):
     meshes=[o for o in bpy.context.scene.objects if o.type=="MESH"]
     rigs=[o for o in bpy.context.scene.objects if o.type=="ARMATURE"]
     if not meshes: raise RuntimeError("No meshes available for GLB export")
+
+    # Merge each skinned model into one Blender mesh object before GLB export.
+    # Material slots and vertex groups are preserved, but this cuts dozens of
+    # individual scene objects/draw submissions per wildlife instance.
+    if rigs and len(meshes) > 1:
+        for obj in meshes:
+            for modifier in list(obj.modifiers):
+                if modifier.type == "ARMATURE":
+                    continue
+                bpy.context.view_layer.objects.active = obj
+                obj.select_set(True)
+                bpy.ops.object.modifier_apply(modifier=modifier.name)
+                obj.select_set(False)
+        bpy.ops.object.select_all(action="DESELECT")
+        for obj in meshes:
+            obj.select_set(True)
+        bpy.context.view_layer.objects.active = meshes[0]
+        bpy.ops.object.join()
+        meshes = [bpy.context.object]
+        meshes[0].name = "WH_Combined_Animated_Mesh"
+
     export_objects=meshes+rigs
     for obj in export_objects: obj.select_set(True)
     bpy.context.view_layer.objects.active=meshes[0]
