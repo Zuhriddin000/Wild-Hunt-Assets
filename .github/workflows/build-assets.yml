@@ -12,9 +12,9 @@ permissions:
 
 jobs:
   blender-build:
-    name: Generate and validate animal GLB assets
+    name: Generate and validate animated wildlife GLB assets
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 40
 
     steps:
       - name: Check out repository
@@ -27,92 +27,89 @@ jobs:
           blender --version
           blender --background --factory-startup --python-expr "import numpy; print('NumPy available:', numpy.__version__)"
 
-      - name: Generate rigged red deer
+      - name: Generate animated red deer
         run: |
           mkdir -p build
           blender --background --factory-startup --python scripts/create_deer.py
           test -s build/wild-hunt-red-deer.glb
           test -s build/manifest.json
 
-      - name: Generate wild boar
+      - name: Generate animated wild boar
         run: |
           blender --background --factory-startup --python scripts/create_wild_boar.py
           test -s build/wild-hunt-wild-boar.glb
 
-      - name: Generate red fox
+      - name: Generate animated red fox
         run: |
           blender --background --factory-startup --python scripts/create_fox.py
           test -s build/wild-hunt-red-fox.glb
 
-      - name: Generate roe deer
+      - name: Generate animated roe deer
         run: |
           blender --background --factory-startup --python scripts/create_roe_deer.py
           test -s build/wild-hunt-roe-deer.glb
 
-      - name: Generate grey wolf
+      - name: Generate animated grey wolf
         run: |
           blender --background --factory-startup --python scripts/create_wolf.py
           test -s build/wild-hunt-grey-wolf.glb
 
-      - name: Validate GLB containers, manifests and deer animations
+      - name: Validate every rig, animation and GLB container
         run: |
           python3 - <<'PY'
           from pathlib import Path
           import json
           import struct
 
-          build = Path("build")
-          files = sorted(build.glob("*.glb"))
           expected = {
-              "wild-hunt-red-deer.glb",
-              "wild-hunt-wild-boar.glb",
-              "wild-hunt-red-fox.glb",
-              "wild-hunt-roe-deer.glb",
-              "wild-hunt-grey-wolf.glb",
+              "wild-hunt-red-deer.glb": ["WH_Deer_Idle", "WH_Deer_Walk", "WH_Deer_Run"],
+              "wild-hunt-wild-boar.glb": ["WH_Boar_Idle", "WH_Boar_Walk", "WH_Boar_Run", "WH_Boar_Feed"],
+              "wild-hunt-red-fox.glb": ["WH_Fox_Idle", "WH_Fox_Walk", "WH_Fox_Run", "WH_Fox_Feed"],
+              "wild-hunt-roe-deer.glb": ["WH_Roe_Idle", "WH_Roe_Walk", "WH_Roe_Run", "WH_Roe_Feed"],
+              "wild-hunt-grey-wolf.glb": ["WH_Wolf_Idle", "WH_Wolf_Walk", "WH_Wolf_Run", "WH_Wolf_Feed"],
           }
-          assert expected.issubset({p.name for p in files}), "One or more animal GLBs are missing"
 
-          deer_doc = None
-          for path in files:
+          build = Path("build")
+          for filename, expected_clips in expected.items():
+              path = build / filename
+              assert path.is_file() and path.stat().st_size > 1000, f"Missing or empty asset: {filename}"
               raw = path.read_bytes()
-              assert len(raw) >= 20, f"{path.name}: file too short"
               magic, version, declared_length = struct.unpack_from("<4sII", raw, 0)
-              assert magic == b"glTF", f"{path.name}: invalid GLB magic"
-              assert version == 2, f"{path.name}: expected GLB v2"
-              assert declared_length == len(raw), f"{path.name}: declared length mismatch"
+              assert magic == b"glTF", f"{filename}: invalid GLB magic"
+              assert version == 2, f"{filename}: expected GLB v2"
+              assert declared_length == len(raw), f"{filename}: declared length mismatch"
+
+              doc = None
               offset = 12
               while offset < len(raw):
                   chunk_length, chunk_type = struct.unpack_from("<I4s", raw, offset)
                   start = offset + 8
                   chunk = raw[start:start + chunk_length]
-                  assert len(chunk) == chunk_length, f"{path.name}: truncated chunk"
+                  assert len(chunk) == chunk_length, f"{filename}: truncated chunk"
                   if chunk_type == b"JSON":
-                      doc = json.loads(chunk.decode("utf-8").rstrip("\\x00 \\t\\r\\n"))
-                      if path.name == "wild-hunt-red-deer.glb":
-                          deer_doc = doc
+                      doc = json.loads(chunk.rstrip(b" \x00\t\r\n").decode("utf-8"))
                   offset = start + chunk_length
-              print(f"VALID GLB: {path.name} ({len(raw)} bytes)")
 
-          assert deer_doc is not None, "Deer GLB has no JSON chunk"
-          assert deer_doc.get("skins"), "Deer GLB contains no skin/armature"
-          assert any("skin" in node for node in deer_doc.get("nodes", [])), "No skinned deer mesh nodes"
-          clips = deer_doc.get("animations", [])
-          assert len(clips) >= 3, f"Expected Idle/Walk/Run clips, found {len(clips)}"
-          print("DEER RIG OK:", len(deer_doc["skins"]), "skin(s)")
-          print("DEER ANIMATIONS:", [clip.get("name", "unnamed") for clip in clips])
+              assert doc is not None, f"{filename}: missing JSON chunk"
+              assert doc.get("skins"), f"{filename}: armature/skin not exported"
+              assert any("skin" in node for node in doc.get("nodes", [])), f"{filename}: no skinned mesh nodes"
+              clip_names = {clip.get("name") for clip in doc.get("animations", [])}
+              missing = [clip for clip in expected_clips if clip not in clip_names]
+              assert not missing, f"{filename}: missing animation clips {missing}"
+              print(f"PASS {filename}: {len(doc['skins'])} skin(s), clips={sorted(clip_names)}")
 
           manifests = sorted(build.glob("*manifest.json"))
-          assert len(manifests) >= 5, f"Expected at least 5 manifests, found {len(manifests)}"
+          assert len(manifests) >= 5, f"Expected five manifests, found {len(manifests)}"
           for path in manifests:
               data = json.loads(path.read_text(encoding="utf-8"))
               assert data.get("format") == "glb", f"{path.name}: invalid manifest"
-              print(f"MANIFEST: {data['asset']}")
+              print(f"MANIFEST {data.get('asset')}: {data.get('stage')}")
           PY
 
-      - name: Upload WILD HUNT animated animal pack
+      - name: Upload WILD HUNT animated wildlife pack
         uses: actions/upload-artifact@v4
         with:
-          name: wild-hunt-animal-pack-stage4-animated-deer
+          name: wild-hunt-animal-pack-stage4-animated-wildlife
           path: |
             build/*.glb
             build/*manifest.json

@@ -91,6 +91,9 @@ def build():
 def main():
     BUILD.mkdir(parents=True,exist_ok=True)
     build()
+    sys.path.insert(0, str(SCRIPT_DIR))
+    from quadruped_animation import rig_and_animate_quadruped
+    rig_data = rig_and_animate_quadruped("red_fox")
     finalize_export("wild-hunt-red-fox","Red Fox - Detailed Procedural Model",
         OUTPUT,MANIFEST,[
         "Continuous remesh-fused torso, chest, haunches, neck and skull.",

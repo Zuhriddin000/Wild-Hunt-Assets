@@ -113,14 +113,19 @@ def tapered_ear(name,base,tip,width,mat,inner_mat=None):
 def finalize_export(asset_id,display_name,output,manifest_path,notes):
     bpy.ops.object.select_all(action="DESELECT")
     meshes=[o for o in bpy.context.scene.objects if o.type=="MESH"]
+    rigs=[o for o in bpy.context.scene.objects if o.type=="ARMATURE"]
     if not meshes: raise RuntimeError("No meshes available for GLB export")
-    for obj in meshes: obj.select_set(True)
+    export_objects=meshes+rigs
+    for obj in export_objects: obj.select_set(True)
     bpy.context.view_layer.objects.active=meshes[0]
     bpy.context.scene.unit_settings.system="METRIC"
-    bpy.ops.export_scene.gltf(filepath=str(output),export_format="GLB",use_selection=True,export_apply=True,export_yup=True)
+    bpy.ops.export_scene.gltf(filepath=str(output),export_format="GLB",use_selection=True,
+                               export_apply=True,export_yup=True,export_animations=True,
+                               export_nla_strips=True,export_force_sampling=True)
     size=output.stat().st_size
     manifest={"asset":asset_id,"display_name":display_name,"format":"glb","file":output.name,
-              "size_bytes":size,"mesh_objects":len(meshes),"blender_version":bpy.app.version_string,
-              "generator":"WILD HUNT 3D FACTORY","stage":"stage-2-procedural-animal","notes":notes}
+              "size_bytes":size,"mesh_objects":len(meshes),"rig_objects":len(rigs),
+              "blender_version":bpy.app.version_string,"generator":"WILD HUNT 3D FACTORY",
+              "stage":"stage-4-rigged-animation" if rigs else "stage-2-procedural-animal","notes":notes}
     manifest_path.write_text(json.dumps(manifest,indent=2),encoding="utf-8")
-    print(f"WILD HUNT BUILD OK: {output} ({size} bytes; {len(meshes)} mesh objects)")
+    print(f"WILD HUNT BUILD OK: {output} ({size} bytes; {len(meshes)} mesh objects; {len(rigs)} rigs)")

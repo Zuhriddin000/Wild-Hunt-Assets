@@ -86,6 +86,9 @@ def build():
 def main():
     BUILD.mkdir(parents=True,exist_ok=True)
     build()
+    sys.path.insert(0, str(SCRIPT_DIR))
+    from quadruped_animation import rig_and_animate_quadruped
+    rig_data = rig_and_animate_quadruped("roe_deer")
     finalize_export("wild-hunt-roe-deer","European Roe Deer - Procedural Model",OUTPUT,MANIFEST,[
         "Distinct small cervid proportions with slender legs, narrow chest and compact hindquarters.",
         "Short forked antlers, large ears, pale rump patch and fine coat contour geometry.",

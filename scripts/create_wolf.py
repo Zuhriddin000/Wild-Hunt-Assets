@@ -98,6 +98,9 @@ def build():
 def main():
     BUILD.mkdir(parents=True,exist_ok=True)
     build()
+    sys.path.insert(0, str(SCRIPT_DIR))
+    from quadruped_animation import rig_and_animate_quadruped
+    rig_data = rig_and_animate_quadruped("grey_wolf")
     finalize_export("wild-hunt-grey-wolf","Grey Wolf - Procedural Model",OUTPUT,MANIFEST,[
         "Lean predator anatomy with fused torso, chest, haunch, neck, skull and jaw.",
         "Long muzzle, upright ears, amber eye details, dark dorsal saddle, cheek and belly markings.",
