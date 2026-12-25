@@ -308,6 +308,9 @@ def build_scene():
 def main():
     BUILD.mkdir(parents=True, exist_ok=True)
     build_scene()
+    sys.path.insert(0, str(ROOT / "scripts"))
+    from deer_animation import rig_and_animate_deer
+    rig = rig_and_animate_deer()
     bpy.ops.object.select_all(action="SELECT")
     bpy.context.view_layer.objects.active = bpy.context.selected_objects[0]
 
@@ -317,6 +320,10 @@ def main():
         use_selection=True,
         export_apply=True,
         export_yup=True,
+        export_animations=True,
+        export_nla_strips=True,
+        export_force_sampling=True,
+        export_sampling_rate=1,
     )
 
     size_bytes = OUTPUT.stat().st_size
@@ -328,11 +335,14 @@ def main():
         "size_bytes": size_bytes,
         "blender_version": bpy.app.version_string,
         "generator": "WILD HUNT 3D FACTORY",
-        "stage": "pipeline-validation-prototype",
+        "stage": "rigged-animation-prototype",
+        "rig_bones": len(rig.data.bones),
+        "animation_clips": ["WH_Deer_Idle", "WH_Deer_Walk", "WH_Deer_Run"],
+        "skinned_meshes": sum(1 for obj in bpy.context.scene.objects if obj.type == "MESH" and any(mod.type == "ARMATURE" for mod in obj.modifiers)),
         "notes": [
-            "Procedurally generated mesh prototype.",
-            "Not a production-ready AAA animal model.",
-            "Rigging and animation are planned for a later stage."
+            "Procedural deer mesh with an armature and weighted mesh parts.",
+            "Includes idle, walk and run NLA animation clips.",
+            "First animation prototype; final in-game gait and foot contact still require visual QA."
         ],
     }
     MANIFEST.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
