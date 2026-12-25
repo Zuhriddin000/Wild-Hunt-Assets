@@ -1,0 +1,65 @@
+name: Build WILD HUNT 3D Assets
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "scripts/**"
+      - ".github/workflows/build-assets.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  blender-build:
+    name: Generate and validate deer GLB
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install Blender
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender
+          blender --version
+
+      - name: Generate red deer model
+        run: |
+          mkdir -p build
+          blender --background --factory-startup --python scripts/create_deer.py
+          test -s build/wild-hunt-red-deer.glb
+          test -s build/manifest.json
+
+      - name: Validate GLB container
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import struct
+
+          path = Path("build/wild-hunt-red-deer.glb")
+          with path.open("rb") as f:
+              header = f.read(12)
+
+          assert len(header) == 12, "GLB header is incomplete"
+          magic, version, declared_length = struct.unpack("<4sII", header)
+          assert magic == b"glTF", f"Unexpected GLB magic: {magic!r}"
+          assert version == 2, f"Expected GLB v2, got {version}"
+          assert declared_length == path.stat().st_size, (
+              f"GLB length mismatch: header={declared_length}, "
+              f"actual={path.stat().st_size}"
+          )
+          print(f"Valid GLB v{version}: {path.stat().st_size} bytes")
+          PY
+
+      - name: Upload model artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: wild-hunt-red-deer
+          path: |
+            build/wild-hunt-red-deer.glb
+            build/manifest.json
+          if-no-files-found: error
+          retention-days: 14
