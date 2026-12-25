@@ -5,9 +5,11 @@ Blender scripts in this directory run in headless mode in GitHub Actions.
 ## Current generators
 
 - animal_common.py: reusable geometry, remeshing, material and GLB export helpers.
-- create_deer.py: first procedural red deer stag prototype.
-- create_wild_boar.py: stage 2 Eurasian wild boar with merged anatomy, tusks, ears, dorsal bristles and split hooves.
-- create_fox.py: stage 2 red fox with merged anatomy, pointed ears, pale bib, dark socks and brush tail.
+- create_deer.py: procedural red deer.
+- create_wild_boar.py: Eurasian wild boar with merged anatomy, tusks, ears and dorsal bristles.
+- create_fox.py: red fox with merged anatomy, pointed ears, pale bib, dark socks and brush tail.
+- create_roe_deer.py: European roe deer with compact body, forked antlers, long ears and pale rump patch.
+- create_wolf.py: grey wolf with predator anatomy, long muzzle, upright ears, neck ruff and bushy tail.
 
 ## Conventions
 

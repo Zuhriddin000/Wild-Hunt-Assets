@@ -14,7 +14,7 @@ jobs:
   blender-build:
     name: Generate and validate animal GLB assets
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 30
 
     steps:
       - name: Check out repository
@@ -43,6 +43,16 @@ jobs:
           blender --background --factory-startup --python scripts/create_fox.py
           test -s build/wild-hunt-red-fox.glb
 
+      - name: Generate roe deer
+        run: |
+          blender --background --factory-startup --python scripts/create_roe_deer.py
+          test -s build/wild-hunt-roe-deer.glb
+
+      - name: Generate grey wolf
+        run: |
+          blender --background --factory-startup --python scripts/create_wolf.py
+          test -s build/wild-hunt-grey-wolf.glb
+
       - name: Validate all GLB containers and manifests
         run: |
           python3 - <<'PY'
@@ -52,7 +62,7 @@ jobs:
 
           build = Path("build")
           files = sorted(build.glob("*.glb"))
-          assert len(files) >= 3, f"Expected at least 3 GLB assets, found {len(files)}"
+          assert len(files) >= 5, f"Expected at least 5 GLB assets, found {len(files)}"
           for path in files:
               with path.open("rb") as f:
                   header = f.read(12)
@@ -63,6 +73,7 @@ jobs:
               assert declared_length == path.stat().st_size, f"{path.name}: size mismatch"
               print(f"VALID {path.name}: {path.stat().st_size} bytes")
           manifests = sorted(build.glob("*manifest.json"))
+          assert len(manifests) >= 5, f"Expected at least 5 manifests, found {len(manifests)}"
           for path in manifests:
               data = json.loads(path.read_text(encoding="utf-8"))
               assert data.get("format") == "glb", f"{path.name}: invalid manifest"
@@ -72,7 +83,7 @@ jobs:
       - name: Upload WILD HUNT animal pack
         uses: actions/upload-artifact@v4
         with:
-          name: wild-hunt-animal-pack-stage2
+          name: wild-hunt-animal-pack-stage3
           path: |
             build/*.glb
             build/*manifest.json
