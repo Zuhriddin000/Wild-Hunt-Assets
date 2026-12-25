@@ -12,9 +12,9 @@ permissions:
 
 jobs:
   blender-build:
-    name: Generate and validate deer GLB
+    name: Generate and validate animal GLB assets
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
 
     steps:
       - name: Check out repository
@@ -27,40 +27,54 @@ jobs:
           blender --version
           blender --background --factory-startup --python-expr "import numpy; print('NumPy available:', numpy.__version__)"
 
-      - name: Generate red deer model
+      - name: Generate red deer
         run: |
           mkdir -p build
           blender --background --factory-startup --python scripts/create_deer.py
           test -s build/wild-hunt-red-deer.glb
-          test -s build/manifest.json
 
-      - name: Validate GLB container
+      - name: Generate wild boar
+        run: |
+          blender --background --factory-startup --python scripts/create_wild_boar.py
+          test -s build/wild-hunt-wild-boar.glb
+
+      - name: Generate red fox
+        run: |
+          blender --background --factory-startup --python scripts/create_fox.py
+          test -s build/wild-hunt-red-fox.glb
+
+      - name: Validate all GLB containers and manifests
         run: |
           python3 - <<'PY'
           from pathlib import Path
+          import json
           import struct
 
-          path = Path("build/wild-hunt-red-deer.glb")
-          with path.open("rb") as f:
-              header = f.read(12)
-
-          assert len(header) == 12, "GLB header is incomplete"
-          magic, version, declared_length = struct.unpack("<4sII", header)
-          assert magic == b"glTF", f"Unexpected GLB magic: {magic!r}"
-          assert version == 2, f"Expected GLB v2, got {version}"
-          assert declared_length == path.stat().st_size, (
-              f"GLB length mismatch: header={declared_length}, "
-              f"actual={path.stat().st_size}"
-          )
-          print(f"Valid GLB v{version}: {path.stat().st_size} bytes")
+          build = Path("build")
+          files = sorted(build.glob("*.glb"))
+          assert len(files) >= 3, f"Expected at least 3 GLB assets, found {len(files)}"
+          for path in files:
+              with path.open("rb") as f:
+                  header = f.read(12)
+              assert len(header) == 12, f"{path.name}: incomplete header"
+              magic, version, declared_length = struct.unpack("<4sII", header)
+              assert magic == b"glTF", f"{path.name}: invalid GLB magic"
+              assert version == 2, f"{path.name}: expected GLB v2, got {version}"
+              assert declared_length == path.stat().st_size, f"{path.name}: size mismatch"
+              print(f"VALID {path.name}: {path.stat().st_size} bytes")
+          manifests = sorted(build.glob("*manifest.json"))
+          for path in manifests:
+              data = json.loads(path.read_text(encoding="utf-8"))
+              assert data.get("format") == "glb", f"{path.name}: invalid manifest"
+              print(f"MANIFEST {data['asset']}: {data.get('mesh_objects')} mesh objects")
           PY
 
-      - name: Upload model artifact
+      - name: Upload WILD HUNT animal pack
         uses: actions/upload-artifact@v4
         with:
-          name: wild-hunt-red-deer
+          name: wild-hunt-animal-pack-stage2
           path: |
-            build/wild-hunt-red-deer.glb
-            build/manifest.json
+            build/*.glb
+            build/*manifest.json
           if-no-files-found: error
           retention-days: 14
