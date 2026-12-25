@@ -303,9 +303,6 @@ def build_scene():
 
     # Keep a consistent origin at ground level and face +X.
     bpy.context.scene.unit_settings.system = "METRIC"
-    bpy.context.scene.render.engine = "BLENDER_EEVEE_NEXT" if hasattr(
-        bpy.types, "EEVEE_NEXT"
-    ) else "BLENDER_EEVEE"
 
 
 def main():
