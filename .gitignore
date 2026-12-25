@@ -1,0 +1,7 @@
+# Blender / generated build output
+/build/
+/*.blend1
+*.blend
+*.blend1
+__pycache__/
+*.py[cod]
