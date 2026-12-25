@@ -311,8 +311,21 @@ def main():
     sys.path.insert(0, str(ROOT / "scripts"))
     from deer_animation import rig_and_animate_deer
     rig = rig_and_animate_deer()
-    bpy.ops.object.select_all(action="SELECT")
-    bpy.context.view_layer.objects.active = bpy.context.selected_objects[0]
+
+    # Merge the many weighted deer parts while retaining vertex groups,
+    # material slots and the single armature modifier for mobile draw efficiency.
+    meshes = [obj for obj in bpy.context.scene.objects if obj.type == "MESH"]
+    bpy.ops.object.select_all(action="DESELECT")
+    for obj in meshes:
+        obj.select_set(True)
+    bpy.context.view_layer.objects.active = meshes[0]
+    bpy.ops.object.join()
+    merged = bpy.context.object
+    merged.name = "WH_Combined_Deer_Mesh"
+    bpy.ops.object.select_all(action="DESELECT")
+    merged.select_set(True)
+    rig.select_set(True)
+    bpy.context.view_layer.objects.active = merged
 
     bpy.ops.export_scene.gltf(
         filepath=str(OUTPUT),
