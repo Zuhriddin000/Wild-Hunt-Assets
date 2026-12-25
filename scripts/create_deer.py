@@ -323,7 +323,6 @@ def main():
         export_animations=True,
         export_nla_strips=True,
         export_force_sampling=True,
-        export_sampling_rate=1,
     )
 
     size_bytes = OUTPUT.stat().st_size
