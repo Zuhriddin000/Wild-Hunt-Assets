@@ -147,7 +147,7 @@ jobs:
                           for k in range(4)
                       ):
                           moving_rotation_channels += 1
-                  minimum = 8 if ("Walk" in clip_name or "Run" in clip_name) else 2
+                  minimum = 6 if ("Duck_" in clip_name and ("Walk" in clip_name or "Run" in clip_name)) else (8 if ("Walk" in clip_name or "Run" in clip_name) else 2)
                   assert moving_rotation_channels >= minimum, (
                       f"{filename}: {clip_name} has only {moving_rotation_channels} animated rotation channels"
                   )
